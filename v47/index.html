@@ -44,7 +44,7 @@ p{color:#665f56;font-size:14px;line-height:1.52;margin:10px 0}
 @media(max-width:610px) and (min-height:501px){
 nav.glass{display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;width:min(369px,99%);padding:4px}nav button{font-size:13px;padding:0 3px;min-height:36px}#hint{bottom:calc(169px + env(safe-area-inset-bottom))}
 }#map g:focus{outline:none}#map g:hover circle,#map g:focus-visible circle{stroke:#312213;stroke-width:3}
-</style></head>
+</style><link rel="stylesheet" href="pannellum.css"><script src="pannellum.js"></script></head>
 <body>
 <noscript>Для просмотра панорам откройте файл в браузере с JavaScript.</noscript>
 <main id="scene" aria-label="Панорама квартиры"></main><div id="shade"></div>
@@ -77,38 +77,6 @@ const keep=(x,a,b)=>Math.max(a,Math.min(x,b)),rad=Math.PI/180,parts=['Y(0','Y(-9
 let active=-1,requested=1,token=0,frame,lens,yaw=0,pitch=0,zoom=1,f=500,vx=0,vy=0,inertia=0,drawId=0;
 const pointers=new Map();
 const route=rooms.flatMap(r=>r.slice(1));
-const cv=document.createElement('canvas');cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';scene.append(cv);
-const gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
-let tex=[],program;
-function initGL(){
- if(!gl)throw Error('WebGL unavailable');
- const shader=(type,src)=>{let q=gl.createShader(type);gl.shaderSource(q,src);gl.compileShader(q);if(!gl.getShaderParameter(q,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(q));return q};
- program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 v; void main(){v=p;gl_Position=vec4(p,0.,1.);}'));
- gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision highp float; varying vec2 v; uniform vec2 scale; uniform vec2 ang; uniform sampler2D t0,t1,t2,t3,t4,t5;
- void main(){vec3 d=vec3(v.x*scale.x,-v.y*scale.y,-1.);float c=cos(ang.y),s=sin(ang.y);d=vec3(d.x,c*d.y+s*d.z,-s*d.y+c*d.z);c=cos(ang.x);s=sin(ang.x);d=vec3(c*d.x-s*d.z,d.y,s*d.x+c*d.z);vec3 a=abs(d);vec2 u;
- if(a.z>=a.x&&a.z>=a.y){if(d.z<0.){u=d.xy/a.z;gl_FragColor=texture2D(t0,u*.5+.5);}else{u=vec2(-d.x,d.y)/a.z;gl_FragColor=texture2D(t2,u*.5+.5);}}
- else if(a.x>=a.y){if(d.x>0.){u=vec2(d.z,d.y)/a.x;gl_FragColor=texture2D(t1,u*.5+.5);}else{u=vec2(-d.z,d.y)/a.x;gl_FragColor=texture2D(t3,u*.5+.5);}}
- else{if(d.y<0.){u=vec2(d.x,-d.z)/a.y;gl_FragColor=texture2D(t4,u*.5+.5);}else{u=vec2(d.x,d.z)/a.y;gl_FragColor=texture2D(t5,u*.5+.5);}}}`));
- gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
- let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);let loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- for(let i=0;i<6;i++)gl.uniform1i(gl.getUniformLocation(program,'t'+i),i);
-}
-function clearTex(){for(let t of tex)gl.deleteTexture(t);tex=[];gl.clearColor(.12,.1,.08,1);gl.clear(gl.COLOR_BUFFER_BIT);}
-function draw(){
- drawId=0;if(!lens||!gl||tex.length!==6)return;
- const w=scene.clientWidth,h=scene.clientHeight; if(!w||!h)return;
- f=Math.max(.5*Math.min(w,h)/Math.tan(33*rad),.5*Math.max(w,h)/Math.tan(53*rad))*zoom;
- pitch=keep(pitch,-90,90);let d=devicePixelRatio||1;let W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
- gl.viewport(0,0,W,H);gl.useProgram(program);gl.uniform2f(gl.getUniformLocation(program,'scale'),w/(2*f),h/(2*f));gl.uniform2f(gl.getUniformLocation(program,'ang'),yaw*rad,pitch*rad);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-}
-function redraw(){if(!drawId)drawId=requestAnimationFrame(draw)}
-function stop(){cancelAnimationFrame(inertia);vx=vy=0}
-function reset(){if(active<0)return;stop();yaw=spots[active][1];pitch=spots[active][2];zoom=1;draw()}
-function closePanel(){popup.hidden=true}
-function openPanel(){stop();popup.hidden=false;el('close').focus()}
-const assetsReady=new Promise(r=>document.readyState!=='loading'?r():document.addEventListener('DOMContentLoaded',r,{once:true}));
-async function source(n,i){let key='f'+n+'_'+i;return key+'.webp'}
-function dispose(a){if(a){a.remove();for(let i of a.querySelectorAll('img'))i.removeAttribute('src')}}
 function ui(n){
  let r=rooms.findIndex(x=>x.includes(n)),room=rooms[r];el('name').textContent=room[0];
  el('count').textContent='Квартира　/　360°';
@@ -117,25 +85,17 @@ function ui(n){
  let b=nav.children[r];nav.scrollLeft=b.offsetLeft-nav.offsetLeft+(b.clientWidth-nav.clientWidth)/2;
  map.querySelectorAll('g').forEach((g,i)=>g.classList.toggle('active',i===n));
 }
+let viewer;
+function reset(){if(viewer&&active>=0)viewer.lookAt(spots[active][2],spots[active][1],90, false)}
+function closePanel(){popup.hidden=true}
+function openPanel(){popup.hidden=false;el('close').focus()}
 async function go(n){
- if(!spots[n])return;closePanel();stop();if(active>=0)hint.hidden=true;requested=n;let id=++token;
- busy.hidden=true;retry.hidden=true;busy.querySelector('i').hidden=false;
- if(n===active){reset();return}
- busy.querySelector('span').textContent='Загрузка панорамы';
- let timer=setTimeout(()=>{if(id===token)busy.hidden=false},active<0?0:260);
-  try{
- if(!program)initGL();clearTex();lens=null;active=-1;
- for(let i=0;i<6;i++){
- let pic=new Image();let url=await source(n,i);if(id!==token)return;
- await new Promise((ok,fail)=>{pic.onload=ok;pic.onerror=fail;pic.src=url});
- if(id!==token){pic.removeAttribute('src');return}
- let t=gl.createTexture();tex.push(t);gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);pic.onload=pic.onerror=null;pic.removeAttribute('src');pic=null;
- await new Promise(r=>requestAnimationFrame(r));
- }
- clearTimeout(timer);if(id!==token)return;lens=cv;active=n;stop();pointers.clear();reset();ui(n);busy.hidden=true;
- }catch(e){clearTimeout(timer);if(id===token){busy.hidden=false;busy.querySelector('span').textContent='Ошибка загрузки панорамы';busy.querySelector('i').hidden=true;retry.hidden=false;console.error(e)}}
+ if(!spots[n])return;closePanel();requested=n;let id=++token;busy.hidden=false;retry.hidden=true;busy.querySelector('i').hidden=false;
+ if(viewer){viewer.destroy();viewer=null;}scene.innerHTML='';
+ try{viewer=pannellum.viewer(scene,{type:'multires',multiRes:{basePath:'tiles/'+n,path:'/%l/%s%y_%x',extension:'webp',tileResolution:512,maxLevel:3,cubeResolution:2048},autoLoad:true,showControls:false,showFullscreenCtrl:false,showZoomCtrl:false,showLoading:false,mouseZoom:true,keyboardZoom:true,pitch:spots[n][2],yaw:spots[n][1],hfov:90,minHfov:35,maxHfov:120});
+ viewer.on('load',()=>{if(id===token){active=n;ui(n);busy.hidden=true}});
+ viewer.on('error',()=>{if(id===token){busy.hidden=false;busy.querySelector('span').textContent='Ошибка загрузки панорамы';busy.querySelector('i').hidden=true;retry.hidden=false}});
+ }catch(e){busy.querySelector('span').textContent='Ошибка запуска панорамы';retry.hidden=false;console.error(e)}
 }
 retry.onclick=()=>go(requested);
 rooms.forEach(([s,n])=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>go(n);nav.append(b)});
@@ -152,37 +112,6 @@ let doc=document.documentElement;
 if(!doc.requestFullscreen&&!doc.webkitRequestFullscreen)el('full').hidden=true;
 el('full').onclick=async()=>{try{if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);else await (doc.requestFullscreen||doc.webkitRequestFullscreen).call(doc)}catch{el('hide').click()}};
 document.querySelectorAll('[aria-label]').forEach(x=>{if(x.tagName==='BUTTON')x.title=x.getAttribute('aria-label')});
-let t0=0,lastTap=-1000,dist=0;
-function span(){let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-scene.onpointerdown=e=>{
- if(e.button!==0||active<0)return;stop();try{scene.setPointerCapture(e.pointerId)}catch{};hint.hidden=true;
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,m:0});t0=performance.now();
- if(pointers.size===2)dist=span()
-};
-scene.onpointermove=e=>{
- const p=pointers.get(e.pointerId);if(!p)return;
- let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.m+=Math.hypot(dx,dy);
- let t=performance.now(),dt=Math.max(5,t-t0);t0=t;
- if(pointers.size===2){let z=span();if(dist>10)zoom=keep(zoom*z/dist,.86,2.7);dist=z;vx=vy=0}
- else if(pointers.size===1){let u=-dx/(f*rad),v=dy/(f*rad);yaw+=u;pitch=keep(pitch+v,-90,90);vx=.58*vx+.42*u/dt;vy=.58*vy+.42*v/dt}
- redraw()
-};
-function finish(e){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);
- let now=performance.now();if(pointers.size||e.type==='pointercancel')return;
- if(p.m<4){if(now-lastTap<310){reset();lastTap=0}else lastTap=now;return}
- if(now-t0>95||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- vx=keep(vx,-.19,.19);vy=keep(vy,-.19,.19);
- function glide(t){let dt=keep(t-now,1,35);now=t;let a=Math.exp(-dt/105);vx*=a;vy*=a;yaw+=vx*dt;pitch+=vy*dt;draw();if(Math.abs(vx)+Math.abs(vy)>.002)inertia=requestAnimationFrame(glide)}
- inertia=requestAnimationFrame(glide)
-}
-scene.onpointerup=finish;scene.onpointercancel=scene.onlostpointercapture=()=>{pointers.clear();stop()};window.addEventListener("pointerup",finish,true);window.addEventListener("touchend",()=>{pointers.clear();stop()},{passive:true});window.addEventListener("touchcancel",()=>{pointers.clear();stop()},{passive:true});document.addEventListener("visibilitychange",()=>{pointers.clear();stop()});
-scene.onwheel=e=>{e.preventDefault();zoom=keep(zoom*Math.exp(-e.deltaY*.0012),.86,2.7);redraw()};
-addEventListener('resize',redraw);addEventListener('blur',()=>{pointers.clear();stop()});
-addEventListener('keydown',e=>{
- if(e.key==='Escape'){closePanel();el('show').click();return}
- if(!popup.hidden)return;stop();
- switch(e.key){case'ArrowLeft':yaw-=4;break;case'ArrowRight':yaw+=4;break;case'ArrowUp':pitch+=4;break;case'ArrowDown':pitch-=4;break;case'+':case'=':zoom=keep(zoom*1.1,.86,2.7);break;case'-':zoom=keep(zoom/1.1,.86,2.7);break;case'0':reset();break;case'PageDown':step(1);break;case'PageUp':step(-1);break;case'm':case'ь':openPanel();break;default:return}e.preventDefault();redraw()
-});
 go(spots[+location.hash.slice(2)]&&location.hash.startsWith('#p')?+location.hash.slice(2):1);
 
 const free=el('live');free.href='walk.html';
