@@ -108,12 +108,12 @@ async function go(n){
  let timer=setTimeout(()=>{if(id===token)busy.hidden=false},active<0?0:260);
  let a=document.createElement('div'),b=document.createElement('div');a.className='frame';b.className='lens';a.append(b);
  try{
- await Promise.all(parts.map(async (part,i)=>{
+ if(frame){dispose(frame);frame=null;lens=null;active=-1} for(let i=0;i<parts.length;i++){let part=parts[i];
  let pic=new Image();pic.alt='';pic.draggable=false;pic.decoding='async';pic.style.transform='rotate'+part+'deg) translateZ(-1024px)';b.append(pic);
- let url=await source(n,i);if(id!==token)return;
+ let url=await source(n,i);if(id!==token){dispose(a);return}
  await new Promise((ok,fail)=>{pic.onload=ok;pic.onerror=fail;pic.src=url});
- if(pic.decode)await pic.decode().catch(()=>{if(!pic.naturalWidth)throw Error()});
- }));
+ 
+ }
  clearTimeout(timer);
  if(id!==token){dispose(a);return}
  for(let child of [...scene.children])if(child!==frame)dispose(child);let old=frame;frame=a;lens=b;active=n;stop();pointers.clear();scene.append(a);reset();ui(n);busy.hidden=true;
@@ -140,7 +140,7 @@ document.querySelectorAll('[aria-label]').forEach(x=>{if(x.tagName==='BUTTON')x.
 let t0=0,lastTap=-1000,dist=0;
 function span(){let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 scene.onpointerdown=e=>{
- if(e.button!==0||active<0)return;stop();scene.setPointerCapture(e.pointerId);hint.hidden=true;
+ if(e.button!==0||active<0)return;stop();try{scene.setPointerCapture(e.pointerId)}catch{};hint.hidden=true;
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,m:0});t0=performance.now();
  if(pointers.size===2)dist=span()
 };
@@ -160,7 +160,7 @@ function finish(e){let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(
  function glide(t){let dt=keep(t-now,1,35);now=t;let a=Math.exp(-dt/105);vx*=a;vy*=a;yaw+=vx*dt;pitch+=vy*dt;draw();if(Math.abs(vx)+Math.abs(vy)>.002)inertia=requestAnimationFrame(glide)}
  inertia=requestAnimationFrame(glide)
 }
-scene.onpointerup=scene.onpointercancel=scene.onlostpointercapture=finish;
+scene.onpointerup=finish;scene.onpointercancel=scene.onlostpointercapture=()=>{pointers.clear();stop()};window.addEventListener("pointerup",finish,true);window.addEventListener("touchend",()=>{pointers.clear();stop()},{passive:true});window.addEventListener("touchcancel",()=>{pointers.clear();stop()},{passive:true});document.addEventListener("visibilitychange",()=>{pointers.clear();stop()});
 scene.onwheel=e=>{e.preventDefault();zoom=keep(zoom*Math.exp(-e.deltaY*.0012),.86,2.7);redraw()};
 addEventListener('resize',redraw);addEventListener('blur',()=>{pointers.clear();stop()});
 addEventListener('keydown',e=>{
