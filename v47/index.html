@@ -93,7 +93,7 @@ async function go(n){
  if(!spots[n])return;closePanel();requested=n;let id=++token;busy.hidden=false;retry.hidden=true;busy.querySelector('i').hidden=false;
  if(viewer){viewer.destroy();viewer=null;}scene.innerHTML='';
  try{viewer=pannellum.viewer(scene,{type:'multires',multiRes:{basePath:'tiles/'+n,path:'/%l/%s%y_%x',extension:'webp',tileResolution:512,maxLevel:3,cubeResolution:2048},autoLoad:true,showControls:false,showFullscreenCtrl:false,showZoomCtrl:false,showLoading:false,mouseZoom:true,keyboardZoom:true,pitch:spots[n][2],yaw:spots[n][1],hfov:90,minHfov:35,maxHfov:120});
- viewer.on('load',()=>{if(id===token){active=n;ui(n);busy.hidden=true}});
+ const ready=()=>{if(id===token){active=n;ui(n);busy.hidden=true}}; viewer.on('load',ready); if(viewer.isLoaded())ready(); else {const check=setInterval(()=>{if(id!==token){clearInterval(check);return} if(viewer.isLoaded()){clearInterval(check);ready()}},150);setTimeout(()=>clearInterval(check),30000);}
  viewer.on('error',()=>{if(id===token){busy.hidden=false;busy.querySelector('span').textContent='Ошибка загрузки панорамы';busy.querySelector('i').hidden=true;retry.hidden=false}});
  }catch(e){busy.querySelector('span').textContent='Ошибка запуска панорамы';retry.hidden=false;console.error(e)}
 }
