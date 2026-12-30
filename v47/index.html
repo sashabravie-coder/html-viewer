@@ -44,13 +44,13 @@ p{color:#665f56;font-size:14px;line-height:1.52;margin:10px 0}
 @media(max-width:610px) and (min-height:501px){
 nav.glass{display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;width:min(369px,99%);padding:4px}nav button{font-size:13px;padding:0 3px;min-height:36px}#hint{bottom:calc(169px + env(safe-area-inset-bottom))}
 }#map g:focus{outline:none}#map g:hover circle,#map g:focus-visible circle{stroke:#312213;stroke-width:3}
-</style><link rel="stylesheet" href="pannellum.css"><script src="pannellum.js"></script></head>
+</style><link rel="stylesheet" href="pannellum.css"><script src="pannellum.js"></script><link rel="manifest" href="apartment.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Квартира"><meta name="mobile-web-app-capable" content="yes"><style>.tools a{font-size:14px;font-weight:500;padding:0 12px}.tools a:hover{background:#ffffff24}@media(max-width:660px){.tools a{font-size:12px;padding:0 7px;gap:4px}.tools a svg{display:none}header #title{max-width:37vw}header h1{font-size:23px}}@media(max-width:395px){header #title{margin-top:54px}.tools{position:absolute;right:0}}</style><style>@media(max-width:512px){header #title{margin-top:54px;max-width:none}.tools{position:absolute;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}#planBtn span,.tools a svg{display:inline}#planBtn{padding:0 10px}.tools a{padding:0 12px}}</style></head>
 <body>
 <noscript>Для просмотра панорам откройте файл в браузере с JavaScript.</noscript>
 <main id="scene" aria-label="Панорама квартиры"></main><div id="shade"></div>
 <header><div id="title"><small id="count">Квартира　/　360°</small><h1 id="name"></h1></div>
 <div class="tools glass">
-<button id="planBtn" aria-label="План квартиры"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M12 3v7m0 4v7M3 12h5m8-3h5"/></svg><span>План</span></button>
+<a id="toWalk" href="walk.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5a1.8 1.8 0 1 1 .1 0M5 13l2-4 5-2 3 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 2"/></svg>Прогулка</a><button id="planBtn" aria-label="План квартиры"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z M12 3v7m0 4v7M3 12h5m8-3h5"/></svg><span>План</span></button>
 <button id="reset" aria-label="Исходный ракурс"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1.2 7M4 4v6h6"/></svg></button>
 <button id="hide" aria-label="Скрыть меню"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.6C15 4 19 8 22 12l-3 3.5M6 7.5 2 12c4 6 9 8 15 5M10 10a3 3 0 0 0 4 4"/></svg></button>
 <button id="full" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></header>
@@ -64,7 +64,7 @@ nav.glass{display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;wi
 <div id="popup" hidden><section class="paper" role="dialog" aria-modal="true" aria-labelledby="dialogname"><div class="row"><h2 id="dialogname">План квартиры</h2><button id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button></div>
 <svg id="map" viewBox="-12 -10 333 365"><path fill="#eee8dd" d="M0 17H154V213H165V82H172V0H309V341H0ZM154 213H0M99 213V341M196 341V264H154M154 213H165M165 82H309M2 310H91M61 310V341"/><path style="stroke:#faf8f4;stroke-width:5" d="M106 341h50M99 255v40m3-82h43M178 82h34"/><text x="70" y="106">Спальня</text><text x="241" y="61">Лоджия</text><text x="229" y="159">Гостиная</text><text x="254" y="314">Кухня</text><text x="40" y="299">Санузел</text><text x="146" y="303">Прихожая</text></svg>
 <p>Выберите точку на плане. Потяните панораму, чтобы осмотреться. Два пальца или колесо мыши меняют масштаб. Двойное нажатие возвращает исходный вид.</p>
-<a id="live" href="Walk_V47.html">Свободная прогулка в 3D　↗</a></section></div>
+<a id="live" href="walk.html">Свободная прогулка в 3D　↗</a></section></div>
 <script>'use strict';
 const el=id=>document.getElementById(id);
 const rooms=[['Спальня',1,6,10],['Гостиная',2,7,9],['Кухня',3,8],['Прихожая',0,11],['Санузел',5],['Лоджия',4]];
@@ -92,8 +92,8 @@ function openPanel(){popup.hidden=false;el('close').focus()}
 async function go(n){
  if(!spots[n])return;closePanel();requested=n;let id=++token;busy.hidden=false;retry.hidden=true;busy.querySelector('i').hidden=false;
  if(viewer){viewer.destroy();viewer=null;}scene.innerHTML='';
- try{viewer=pannellum.viewer(scene,{type:'multires',multiRes:{basePath:'tiles/'+n,path:'/%l/%s%y_%x',extension:'webp',tileResolution:512,maxLevel:3,cubeResolution:2048},autoLoad:true,showControls:false,showFullscreenCtrl:false,showZoomCtrl:false,showLoading:false,mouseZoom:true,keyboardZoom:true,pitch:spots[n][2],yaw:spots[n][1],hfov:90,minHfov:35,maxHfov:120});
- const ready=()=>{if(id===token){active=n;ui(n);busy.hidden=true}}; viewer.on('load',ready); if(viewer.isLoaded())ready(); else {const check=setInterval(()=>{if(id!==token){clearInterval(check);return} if(viewer.isLoaded()){clearInterval(check);ready()}},150);setTimeout(()=>clearInterval(check),30000);}
+ try{viewer=pannellum.viewer(scene,{type:'multires',multiRes:{basePath:'aligned/'+n,path:'/%l/%s%y_%x',extension:'webp',tileResolution:512,maxLevel:3,cubeResolution:2048},autoLoad:true,showControls:false,showFullscreenCtrl:false,showZoomCtrl:false,showLoading:false,mouseZoom:true,keyboardZoom:true,pitch:spots[n][2],yaw:spots[n][1],hfov:90,minHfov:35,maxHfov:120});
+ const ready=()=>{if(id===token){active=n;ui(n);el("toWalk").href=el("live").href="walk.html?room="+[0,1,2,3,4,5,1,2,3,2,1,0][n];busy.hidden=true}}; viewer.on('load',ready); if(viewer.isLoaded())ready(); else {const check=setInterval(()=>{if(id!==token){clearInterval(check);return} if(viewer.isLoaded()){clearInterval(check);ready()}},150);setTimeout(()=>clearInterval(check),30000);}
  viewer.on('error',()=>{if(id===token){busy.hidden=false;busy.querySelector('span').textContent='Ошибка загрузки панорамы';busy.querySelector('i').hidden=true;retry.hidden=false}});
  }catch(e){busy.querySelector('span').textContent='Ошибка запуска панорамы';retry.hidden=false;console.error(e)}
 }
@@ -114,5 +114,14 @@ el('full').onclick=async()=>{try{if(document.fullscreenElement||document.webkitF
 document.querySelectorAll('[aria-label]').forEach(x=>{if(x.tagName==='BUTTON')x.title=x.getAttribute('aria-label')});
 go(spots[+location.hash.slice(2)]&&location.hash.startsWith('#p')?+location.hash.slice(2):1);
 
-const free=el('live');free.href='walk.html';
-</script></body></html>
+const free=el('live');
+</script><script>
+window.expand48=async function(){
+const root=document.documentElement;
+if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+if(document.body.classList.toggle('edge48')){
+ try{const req=root.requestFullscreen||root.webkitRequestFullscreen;if(req){await req.call(root);document.body.classList.remove('edge48');return}}catch{}
+ if(!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches){let a=document.createElement('button');a.id='tip48';a.textContent='Без адресной строки в Safari — Поделиться → На экран «Домой» → Открыть как веб-приложение  ×';document.body.append(a);a.onclick=()=>a.remove();setTimeout(()=>a.remove(),7200)}
+}
+}
+</script><style>#tip48{position:fixed;z-index:5000;left:50%;transform:translateX(-50%);bottom:20%;width:min(380px,88vw);padding:16px;border:0;border-radius:20px;color:white;background:#211e19ee;font:14px/1.5 system-ui}.edge48 #title,.edge48 footer,.edge48 #walkTitle,.edge48 #modeLabel{display:none!important}.edge48 .tools>*:not(#full),.edge48 #toolbar48>*:not(#expand48){display:none!important}</style><script>document.getElementById("full").onclick=window.expand48</script></body></html>
